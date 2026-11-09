@@ -1,4 +1,5 @@
 vim.opt.wrap = true
+vim.opt.linebreak = true
 
 -- Enable relative line numbers
 vim.opt.nu = true
@@ -20,9 +21,6 @@ vim.opt.breakindent = true
 -- Enable incremental searching
 vim.opt.incsearch = true
 vim.opt.hlsearch = true
-
--- Disable text wrap
-vim.opt.wrap = false
 
 -- Set leader key to space
 vim.g.mapleader = " "
