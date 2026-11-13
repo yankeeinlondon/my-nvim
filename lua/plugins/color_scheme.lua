@@ -4,6 +4,10 @@ return {
 		"catppuccin/nvim",
 		config = function()
 			require("catppuccin").setup({
+				-- Integrations are listed explicitly below; auto-detection calls
+				-- vim.pack.get(), which creates an empty vim.pack plugin dir that
+				-- lazy.nvim and vim.pack health checks then warn about.
+				auto_integrations = false,
 				integrations = {
 					cmp = true,
 					gitsigns = true,
