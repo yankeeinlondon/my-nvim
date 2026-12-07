@@ -52,85 +52,53 @@ vim.opt.termguicolors = true
 -- Enable the sign column to prevent the screen from jumping
 vim.opt.signcolumn = "yes"
 
--- Enable access to System Clipboard
--- vim.opt.clipboard = "unnamed,unnamedplus"
--- local function is_ssh()
--- 	return os.getenv("SSH_CONNECTION") ~= nil
--- end
-
 local env = vim.env
-local is_ssh = (env.SSH_TTY ~= nil) or (env.SSH_CONNECTION ~= nil) or (env.TERMUX_VERSION ~= nil)
-local is_tmux = (env.TMUX ~= nil)
-local has_gui = (env.DISPLAY ~= nil) or (env.WAYLAND_DISPLAY ~= nil) or (env.NVIM_QT_RUNTIME_PATH ~= nil) -- heuristics
+local forward_clipboard = env.REX_SESSION
+    or env.TERM == "xterm-rex"
+    or env.SSH_TTY
+    or env.SSH_CONNECTION
+    or env.TERMUX_VERSION
+local has_osc52, osc52 = pcall(require, "vim.ui.clipboard.osc52")
 
-local ok_osc, osc = pcall(function()
-    return require "vim.ui.clipboard.osc52" -- Neovim ≥ 0.10 preferred path
-end)
-if not ok_osc then
-    ok_osc, osc = pcall(function()
-        return require "vim.clipboard.osc52" -- some builds expose this path
-    end)
-end
+if forward_clipboard and has_osc52 then
+    local send = osc52.copy "+"
+    local latest = { {}, "v" }
+    local function copy(lines, regtype)
+        latest = { lines, regtype:sub(1, 1) }
+        send(lines)
+    end
 
-if is_ssh and ok_osc then
-    -- In SSH sessions, prefer OSC52 copy-only to push yanks to the *local terminal* clipboard.
-    -- Copy-only avoids terminals that block paste-query (common on iPad terminals).
+    -- Use Rex's terminal clipboard for both explicit clipboard registers.
+    -- Paste from the last local copy to avoid an OSC 52 read request.
+    local function paste()
+        return latest
+    end
     vim.g.clipboard = {
-        name = "osc52-copy-only",
-        copy = { ["+"] = osc.copy, ["*"] = osc.copy },
-        paste = {
-            ["+"] = function()
-                return { {}, "v" }
-            end, -- return empty to skip paste-query
-            ["*"] = function()
-                return { {}, "v" }
-            end,
-        },
+        name = "OSC 52",
+        copy = { ["+"] = copy, ["*"] = copy },
+        paste = { ["+"] = paste, ["*"] = paste },
     }
+    vim.opt.clipboard = ""
 
-    -- Route normal yanks through +/* like your existing setup
-    vim.opt.clipboard = "unnamed,unnamedplus"
-
-    -- Optional: mirror plain 'y' into + so you don’t have to use "+y
+    -- Forward yanks while keeping normal deletes and puts in Neovim's registers.
     vim.api.nvim_create_autocmd("TextYankPost", {
+        group = vim.api.nvim_create_augroup("TerminalClipboard", { clear = true }),
         callback = function()
-            if vim.v.event.operator == "y" and vim.v.event.regname == "" then
-                local reg = vim.v.register
-                vim.fn.setreg("+", vim.fn.getreg(reg), vim.fn.getregtype(reg))
-                vim.fn.setreg("*", vim.fn.getreg(reg), vim.fn.getregtype(reg))
+            local yank = vim.v.event
+            if yank.operator ~= "y" or yank.regname == "_" or yank.regname == "+" or yank.regname == "*" then
+                return
             end
+
+            local lines = yank.regcontents
+            if yank.regtype == "V" then
+                lines[#lines + 1] = ""
+            end
+            copy(lines, yank.regtype)
         end,
     })
 else
-    -- Local machine (GUI clipboard available) or OSC52 module not present:
-    -- keep your existing behavior
-    vim.g.clipboard = nil
     vim.opt.clipboard = "unnamed,unnamedplus"
 end
-
--- Function to get the operating system name
-local function get_os_name()
-    local handle = io.popen "uname"
-    local result = handle:read "*a"
-    handle:close()
-    return result:match "^%s*(.-)%s*$" -- Trim whitespace
-end
-
--- if is_ssh() and get_os_name() == "Linux" then
---   vim.g.clipboard = {
---     name = 'osc52',
---     copy = {
---       ['+'] = require('vim.ui.clipboard.osc52').copy('+'),
---       ['*'] = require('vim.ui.clipboard.osc52').copy('*'),
---     },
---     paste = {
---       ['+'] = require('vim.ui.clipboard.osc52').paste('+'),
---       ['*'] = require('vim.ui.clipboard.osc52').paste('*'),
---     },
---   }
--- end
-
--- vim.clipboard = "unnamedplus"
 
 -- Enable cursor line highlight
 vim.opt.cursorline = true
