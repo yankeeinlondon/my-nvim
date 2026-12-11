@@ -3,6 +3,8 @@ return {
         "nvim-lualine/lualine.nvim",
         event = "VeryLazy",
         config = function()
+            local harpoon = require("harpoon.mark")
+
             local function truncate_branch_name(branch)
                 if not branch or branch == "" then
                     return ""
@@ -38,7 +40,7 @@ return {
 
             require("lualine").setup {
                 options = {
-                    theme = "catppuccin-nvim",
+                    theme = "catppuccin-macchiato",
                     globalstatus = true,
                     component_separators = { left = "█", right = "█" },
                     section_separators = { left = "█", right = "█" },

@@ -161,7 +161,11 @@ return {
 					-- formatting
 					formatting.prettier,
 					formatting.stylua,
-					formatting.ocamlformat,
+					formatting.ocamlformat.with({
+						condition = function()
+							return vim.fn.executable("ocamlformat") == 1
+						end,
+					}),
 
           -- TODO: add these eslint sections back in!
 					-- diagnostics

@@ -27,6 +27,8 @@ require("config.mason_tool")
 
 lazy.setup({
   { import = "plugins" },
+}, {
+  rocks = { enabled = false },
 })
 require('options')
 -- require('config.dadbod')
