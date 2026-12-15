@@ -29,6 +29,9 @@ lazy.setup({
   { import = "plugins" },
 }, {
   rocks = { enabled = false },
+  -- Keep the lockfile per-host (outside the repo) so plugin updates on one
+  -- machine don't create git churn/conflicts on the others.
+  lockfile = vim.fn.stdpath("data") .. "/lazy-lock.json",
 })
 require('options')
 -- require('config.dadbod')
