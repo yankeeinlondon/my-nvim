@@ -3,7 +3,14 @@ return {
 		"nvim-treesitter/nvim-treesitter",
 		branch = "main",
 		lazy = false,
-		build = ":TSUpdate",
+		-- On install/update: remove parsers left behind by the old `master`
+		-- branch (they shadow the new ones and break queries), then update.
+		build = function(plugin)
+			for _, dir in ipairs({ "parser", "parser-info" }) do
+				vim.fn.delete(plugin.dir .. "/" .. dir, "rf")
+			end
+			vim.cmd("TSUpdate")
+		end,
 	},
 	{
 		"MeanderingProgrammer/treesitter-modules.nvim",
