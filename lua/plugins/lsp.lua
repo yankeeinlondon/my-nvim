@@ -24,19 +24,12 @@ return {
 
 			-- lua_ls awareness of the Neovim runtime is handled by lazydev.nvim (lua/plugins/lazydev.lua)
 
-			-- Setup mason so it can manage 3rd party LSP servers
-			require("mason").setup({
-				ui = {
-					border = "rounded",
-				},
-			})
-
-			-- Configure mason to auto install servers
+			-- mason.setup() lives in lua/plugins/mason.lua; tools are installed by
+			-- mason-tool-installer there. Servers are enabled explicitly below, so
+			-- don't let mason-lspconfig (v2) auto-enable everything Mason has installed.
 			require("mason-lspconfig").setup({
-				automatic_installation = { exclude = { "ocamllsp", "gleam" } },
+				automatic_enable = false,
 			})
-      local map_lsp_keybinds = require("config.keymaps").map_lsp_keybinds -- Has to load keymaps before pluginslsp
-      
 
 			-- Override tsserver diagnostics to filter out specific messages
 			local messages_to_filter = {
@@ -146,7 +139,12 @@ return {
 					on_attach = on_attach,
 					settings = config.settings,
 				})
-				vim.lsp.enable(name)
+				-- Only enable servers whose executable exists on this host (Mason's bin
+				-- dir is on PATH), so missing ones don't warn on every matching buffer.
+				local cmd = vim.lsp.config[name] and vim.lsp.config[name].cmd
+				if type(cmd) ~= "table" or vim.fn.executable(cmd[1]) == 1 then
+					vim.lsp.enable(name)
+				end
 			end
 
 			-- Congifure LSP linting, formatting, diagnostics, and code actions
